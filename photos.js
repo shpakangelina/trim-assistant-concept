@@ -1,0 +1,1 @@
+window.PHOTOS={"jolion": [{"src": "img/jolion_1.jpg"}, {"src": "img/jolion_2.jpg"}], "t7": [{"src": "img/t7_1.jpg"}, {"src": "img/t7_2.jpg"}, {"src": "img/t7_3.jpg"}, {"src": "img/t7_4.jpg"}], "tiggo7l": []};
