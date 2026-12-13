@@ -101,6 +101,8 @@ td.no{color:var(--mut)}
 #tokForm[hidden]{display:none}
 #tokForm input{flex:1;min-width:0;border:1px solid var(--ln);border-radius:10px;padding:7px 10px;font-size:14px}
 #tokForm button{border:0;border-radius:10px;background:var(--ink);color:#fff;padding:0 14px}
+.msg.retry{background:none;padding:0}
+.msg.retry button{border:0;border-radius:12px;padding:11px 18px;font-size:14px;font-weight:700}
 .inp{display:flex;gap:8px;padding:8px 16px 14px;align-items:flex-end}
 .inp textarea{flex:1;border:0;background:var(--sf);border-radius:12px;padding:11px 14px;resize:none;height:44px;font-size:16px}
 .inp button{border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;height:44px;padding:0 16px}
@@ -405,7 +407,7 @@ function cards(list) {
   return box;
 }
 
-const CHECK = {ok_luna_missing:"Этот ответ проверен не полностью. Уточните цену и опции у дилера или повторите запрос чуть позже.", fallback:"Объяснение не прошло проверку, поэтому показан список фактов.", template:"Готовый текст отказа или уточнения, модель его не сочиняла."};
+const CHECK = {ok_luna_missing:"Этот ответ проверен не полностью. Уточните цену и опции у дилера или повторите запрос чуть позже.", fallback:"Объяснение не прошло проверку, поэтому показан список фактов."};
 const norm = s => s.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/g, " ").trim();
 
 // живой режим: два запроса к сервису. Токен хранится только в этом браузере
@@ -453,7 +455,16 @@ async function live(text, id) {
   const timing = {q: text, cards: secs(), full: null};
   window.__timing.push(timing);
   w.el.remove();
-  if (first.status !== "cards") { timing.full = timing.cards; return done(id, reply(first.answer, first.status)); }
+  if (first.status !== "cards") {
+    timing.full = timing.cards;
+    const answer = reply(first.answer, first.status);
+    // в запросе не названа модель: предлагаем подобрать по той, что открыта на странице
+    if (first.route === "clarify") {
+      const name = D.models[cur].name, again = add("retry", `<button type="button" class="violet">Подобрать для ${esc(name)}</button>`);
+      again.firstChild.dataset.retry = `${name}: ${text}`;
+    }
+    return done(id, answer);
+  }
   w = waiting({models: first.models, route: "answer"});
   showCards(first.fit, id);
   log.append(w.el); w.set(3);
@@ -520,6 +531,7 @@ document.addEventListener("click", e => {
   else if (b.dataset.open) go(b.dataset.open);
   else if (b.dataset.home) go("");
   else if (b.dataset.c) ask(D.cases.find(c => c.id === b.dataset.c).q);
+  else if (b.dataset.retry) { const q = b.dataset.retry; b.closest(".retry").remove(); ask(q); }
   else if (b.dataset.stub) toast(b.dataset.stub);
   else if (b.id === "open") open();
   else if (b.id === "close") close();
